@@ -41,5 +41,12 @@ class Icono(unittest.TestCase):
         self.assertEqual(p.nombre_icono(None), "battery-missing-symbolic")
 
 
+class TextoError(unittest.TestCase):
+    def test_combina(self):
+        self.assertIsNone(p.texto_error([], None))
+        self.assertEqual(p.texto_error(["mal config"], None), "mal config")
+        self.assertEqual(p.texto_error(["mal config"], "no responde"), "mal config\nno responde")
+
+
 if __name__ == "__main__":
     unittest.main()

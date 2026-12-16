@@ -114,5 +114,93 @@ class Medir(unittest.TestCase):
         self.assertEqual(lector.validar_respuesta(bueno, 2), [0, 11])
 
 
+def fds_abiertos():
+    import os
+    return len(os.listdir("/proc/self/fd"))
+
+
+class FallosDePuerto(unittest.TestCase):
+    def test_no_es_tty_no_deja_fd_abierto(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile() as f:
+            antes = fds_abiertos()
+            with self.assertRaises(lector.ErrorLectura):
+                lector.medir(dict(lector.POR_DEFECTO, puerto=f.name))
+            self.assertEqual(fds_abiertos(), antes)
+
+    def test_directorio_como_puerto(self):
+        with self.assertRaises(lector.ErrorLectura):
+            lector.medir(dict(lector.POR_DEFECTO, puerto="/tmp"))
+
+    def test_termios_error_a_mitad_de_lectura(self):
+        import os, termios
+        from unittest import mock
+        r, w = os.pipe()
+        os.close(w)
+        antes = fds_abiertos()
+        with mock.patch.object(lector, "_abrir", return_value=r), \
+             mock.patch.object(lector, "_leer", side_effect=termios.error(5, "Input/output error")):
+            with self.assertRaises(lector.ErrorLectura) as cm:
+                lector.medir(dict(lector.POR_DEFECTO))
+        self.assertIn("comunicación", str(cm.exception))
+        self.assertEqual(fds_abiertos(), antes - 1)   # el fd r quedó cerrado
+
+
+class ConfigTolerante(unittest.TestCase):
+    def escribir(self, texto):
+        import tempfile
+        f = tempfile.NamedTemporaryFile("w", suffix=".ini", delete=False)
+        f.write(texto)
+        f.close()
+        self.addCleanup(__import__("os").unlink, f.name)
+        return f.name
+
+    def test_conserva_lo_valido_y_avisa(self):
+        ruta = self.escribir("[estacion]\npuerto = /dev/ttyUSB1\nquimica = litio\nbaudios = 1200\n")
+        c, avisos = lector.cargar_config_tolerante(ruta)
+        self.assertEqual(c["puerto"], "/dev/ttyUSB1")
+        self.assertEqual(c["quimica"], "lifepo4")
+        self.assertEqual(c["baudios"], 19200)
+        self.assertEqual(len(avisos), 2)
+        self.assertTrue(any("litio" in a for a in avisos))
+
+    def test_intervalo_invalido(self):
+        ruta = self.escribir("[estacion]\nintervalo = 0\n")
+        with self.assertRaises(lector.ErrorLectura):
+            lector.cargar_config(ruta)
+        c, avisos = lector.cargar_config_tolerante(ruta)
+        self.assertEqual(c["intervalo"], 10)
+        self.assertEqual(len(avisos), 1)
+
+    def test_numero_no_valido(self):
+        ruta = self.escribir("[estacion]\nesclavo = cuatro\n")
+        c, avisos = lector.cargar_config_tolerante(ruta)
+        self.assertEqual(c["esclavo"], 4)
+        self.assertEqual(len(avisos), 1)
+
+
+class Concurrencia(unittest.TestCase):
+    def test_eagain_se_reintenta(self):
+        from unittest import mock
+        bueno = bytes.fromhex("0403040000000beef4")
+        with mock.patch.object(lector.os, "write"), \
+             mock.patch.object(lector.termios, "tcflush"), \
+             mock.patch.object(lector.select, "select", return_value=([1], [], [])), \
+             mock.patch.object(lector.os, "read", side_effect=[BlockingIOError(11, "EAGAIN"), bueno]):
+            self.assertEqual(lector._leer(1, 4, 0, 2), [0, 11])
+
+    def test_medir_bloquea_el_puerto(self):
+        import os
+        from unittest import mock
+        r, w = os.pipe()
+        os.close(w)
+        with mock.patch.object(lector, "_abrir", return_value=r), \
+             mock.patch.object(lector, "_leer", side_effect=lector.ErrorLectura("x")), \
+             mock.patch.object(lector.fcntl, "flock") as flock:
+            with self.assertRaises(lector.ErrorLectura):
+                lector.medir(dict(lector.POR_DEFECTO))
+        flock.assert_called_once_with(r, lector.fcntl.LOCK_EX)
+
+
 if __name__ == "__main__":
     unittest.main()

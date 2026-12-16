@@ -29,7 +29,7 @@ Version: $VERSION
 Section: utils
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.8), python3-gi, gir1.2-gtk-3.0, gir1.2-xapp-1.0 | gir1.2-ayatanaappindicator3-0.1
+Depends: python3 (>= 3.8), python3-gi, gir1.2-gtk-3.0, gir1.2-ayatanaappindicator3-0.1 | gir1.2-xapp-1.0
 Recommends: gir1.2-notify-0.7
 Installed-Size: $(du -sk "$RAIZ/usr" | cut -f1)
 Maintainer: TomasPC88 <https://github.com/TomasPC88>

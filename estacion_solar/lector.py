@@ -4,6 +4,7 @@ por Modbus RTU, y estimación del % de batería a partir del voltaje.
 Solo usa la función 3 (leer registros): no cambia ningún ajuste del equipo.
 """
 import configparser
+import fcntl
 import os
 import select
 import termios
@@ -34,24 +35,50 @@ class ErrorLectura(Exception):
     """Error con un mensaje listo para mostrar al usuario."""
 
 
-def cargar_config(ruta=RUTA_CONFIG):
+def _leer_campos(ruta):
+    """Devuelve (config, avisos): los campos válidos del archivo y un aviso por cada inválido."""
     c = dict(POR_DEFECTO)
+    avisos = []
     cp = configparser.ConfigParser()
-    if cp.read(ruta) and cp.has_section("estacion"):
-        s = cp["estacion"]
+    try:
+        leidos = cp.read(ruta)
+    except configparser.Error as e:
+        return c, [f"No se pudo leer {ruta}: {e}"]
+    if not leidos or not cp.has_section("estacion"):
+        return c, avisos
+    s = cp["estacion"]
+    validos = {
+        "puerto": (str, lambda v: bool(v.strip())),
+        "esclavo": (int, lambda v: 1 <= v <= 247),
+        "baudios": (int, lambda v: v in BAUDIOS),
+        "quimica": (lambda v: v.strip().lower(), lambda v: v in CURVAS),
+        "r_interna": (float, lambda v: 0 <= v < 1),
+        "intervalo": (int, lambda v: v >= 1),
+    }
+    for clave, (convertir, valido) in validos.items():
+        if clave not in s:
+            continue
         try:
-            c["puerto"] = s.get("puerto", c["puerto"])
-            c["esclavo"] = s.getint("esclavo", c["esclavo"])
-            c["baudios"] = s.getint("baudios", c["baudios"])
-            c["quimica"] = s.get("quimica", c["quimica"]).strip().lower()
-            c["r_interna"] = s.getfloat("r_interna", c["r_interna"])
-            c["intervalo"] = s.getint("intervalo", c["intervalo"])
-        except ValueError as e:
-            raise ErrorLectura(f"Valor no válido en {ruta}: {e}")
-    if c["baudios"] not in BAUDIOS:
-        raise ErrorLectura(f"Velocidad no soportada: {c['baudios']}. Usa una de {sorted(BAUDIOS)}")
-    if c["quimica"] not in CURVAS:
-        raise ErrorLectura(f"Química desconocida: {c['quimica']}. Usa una de {sorted(CURVAS)}")
+            valor = convertir(s[clave])
+        except ValueError:
+            valor = None
+        if valor is None or not valido(valor):
+            avisos.append(f"Valor no válido en {ruta}: {clave} = {s[clave]} (uso {c[clave]})")
+        else:
+            c[clave] = valor
+    return c, avisos
+
+
+def cargar_config_tolerante(ruta=RUTA_CONFIG):
+    """Para la app: conserva los campos válidos y devuelve los avisos para mostrarlos."""
+    return _leer_campos(ruta)
+
+
+def cargar_config(ruta=RUTA_CONFIG):
+    """Para la terminal: cualquier valor inválido es un error."""
+    c, avisos = _leer_campos(ruta)
+    if avisos:
+        raise ErrorLectura("; ".join(avisos))
     return c
 
 
@@ -133,11 +160,17 @@ def _abrir(config):
     except PermissionError:
         raise ErrorLectura(f"Sin permiso para {config['puerto']}: añade tu usuario al grupo "
                            "dialout (sudo usermod -aG dialout $USER) y vuelve a iniciar sesión")
-    a = termios.tcgetattr(fd)
-    a[0] = a[1] = a[3] = 0
-    a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
-    a[4] = a[5] = BAUDIOS[config["baudios"]]
-    termios.tcsetattr(fd, termios.TCSANOW, a)
+    except OSError as e:
+        raise ErrorLectura(f"No se puede abrir {config['puerto']}: {e.strerror}")
+    try:
+        a = termios.tcgetattr(fd)
+        a[0] = a[1] = a[3] = 0
+        a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+        a[4] = a[5] = BAUDIOS[config["baudios"]]
+        termios.tcsetattr(fd, termios.TCSANOW, a)
+    except (OSError, termios.error) as e:
+        os.close(fd)
+        raise ErrorLectura(f"{config['puerto']} no es un puerto serie utilizable: {e}")
     return fd
 
 
@@ -146,10 +179,13 @@ def _leer(fd, esclavo, reg, n):
         termios.tcflush(fd, termios.TCIFLUSH)
         f = bytes([esclavo, 3, reg >> 8, reg & 255, 0, n])
         os.write(fd, f + crc16(f))
-        buf, fin = b"", time.time() + 0.6
-        while time.time() < fin:
+        buf, fin = b"", time.monotonic() + 0.6
+        while time.monotonic() < fin:
             if select.select([fd], [], [], 0.05)[0]:
-                buf += os.read(fd, 512)
+                try:
+                    buf += os.read(fd, 512)
+                except BlockingIOError:
+                    continue
             if len(buf) >= 5 + 2 * n or (len(buf) >= 2 and buf[1] & 0x80):
                 break
         regs = validar_respuesta(buf, n)
@@ -163,11 +199,12 @@ def medir(config=None):
     config = config or cargar_config()
     fd = _abrir(config)
     try:
+        fcntl.flock(fd, fcntl.LOCK_EX)   # otro programa leyendo a la vez espera su turno
         inv = _leer(fd, config["esclavo"], 25201, 40)
         bat = _leer(fd, config["esclavo"], 25273, 4)
         car = _leer(fd, config["esclavo"], 15201, 10)
-    except OSError as e:
-        raise ErrorLectura(f"Error de comunicación: {e}")
+    except (OSError, termios.error) as e:
+        raise ErrorLectura(f"Error de comunicación (¿se desconectó la estación?): {e}")
     finally:
         os.close(fd)
     return decodificar(inv, bat, car, config["quimica"], config["r_interna"])

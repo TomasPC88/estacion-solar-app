@@ -141,8 +141,9 @@ def crear_bandeja(menu, detalles, al_clic):
 
 
 class Indicador:
-    def __init__(self, config, salir):
+    def __init__(self, config, salir, avisos=()):
         self.config = config
+        self.avisos = list(avisos)
         self.ultimo = None
         self.ultima_hora = None
         self.avisador = presentacion.Avisador()
@@ -193,6 +194,9 @@ class Indicador:
                     "battery-caution").show()
         else:
             self.resumen.set_label(error)
+        error = presentacion.texto_error(self.avisos, error)
+        if error and d is not None:
+            self.resumen.set_label(self.resumen.get_label() + " · revisa la configuración")
         hora = self.ultima_hora and (self.ultima_hora if d is not None
                                      else f"{self.ultima_hora} (datos anteriores)")
         self.ventana.actualizar(self.ultimo if d is not None else None, error, hora)
@@ -209,12 +213,8 @@ class Aplicacion(Gtk.Application):
 
     def do_activate(self):
         if self.indicador is None:
-            try:
-                config = lector.cargar_config()
-            except lector.ErrorLectura as e:
-                config = dict(lector.POR_DEFECTO)
-                print(f"Aviso: {e}. Uso los valores por defecto.")
-            self.indicador = Indicador(config, self.quit)
+            config, avisos = lector.cargar_config_tolerante()
+            self.indicador = Indicador(config, self.quit, avisos)
             self.add_window(self.indicador.ventana)
             self.hold()
         else:

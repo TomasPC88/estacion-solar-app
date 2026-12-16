@@ -48,3 +48,9 @@ def nombre_icono(d):
         sufijo = "charged" if nivel_icono == 100 else "charging"
         return f"battery-level-{nivel_icono}-{sufijo}-symbolic"
     return f"battery-level-{nivel_icono}-symbolic"
+
+
+def texto_error(avisos, error):
+    """Avisos de configuración (permanentes) más el error de la última lectura."""
+    lineas = list(avisos) + ([error] if error else [])
+    return "\n".join(lineas) or None
