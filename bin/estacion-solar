@@ -12,11 +12,14 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
-from estacion_solar import lector  # noqa: E402
+from estacion_solar import contador, lector, presentacion  # noqa: E402
 
 
 def mostrar(d):
-    nota = "" if d["estimacion_fiable"] else "  (cargando: el % es aproximado)"
+    nota = presentacion.nota_porcentaje(d)
+    nota = f"  ({nota})" if nota else ""
+    if d.get("metodo") != "contador" and d.get("capacidad_configurada"):
+        nota += "  (por voltaje: el indicador de la bandeja no está llevando la cuenta)"
     a = d["bateria_a"]
     flujo = "descargando" if a < 0 else ("cargando" if a > 0 else "en reposo")
     print(f"Batería: {d['bateria_pct']} %{nota}")
@@ -39,6 +42,11 @@ def main():
     while True:
         try:
             d = lector.medir(config)
+            if config["capacidad_ah"] > 0:
+                d["capacidad_configurada"] = True
+                guardado = contador.Contador.leer_guardado(contador.ruta_estado(), config["capacidad_ah"])
+                if guardado:
+                    contador.aplicar(d, guardado)
             if a.json:
                 print(json.dumps(d, ensure_ascii=False), flush=True)
             else:

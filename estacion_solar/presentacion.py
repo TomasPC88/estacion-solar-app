@@ -54,3 +54,12 @@ def texto_error(avisos, error):
     """Avisos de configuración (permanentes) más el error de la última lectura."""
     lineas = list(avisos) + ([error] if error else [])
     return "\n".join(lineas) or None
+
+
+def nota_porcentaje(d):
+    """Por qué el % lleva «≈», o cadena vacía si es fiable."""
+    if d["estimacion_fiable"]:
+        return ""
+    if d.get("metodo") == "contador":
+        return "estimado hasta la primera carga completa"
+    return "aproximado mientras carga"

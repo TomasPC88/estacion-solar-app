@@ -37,9 +37,19 @@ estacion-solar --json       # para otros programas
 
 ## Sobre el porcentaje
 
-El inversor no informa el % de carga: se **estima a partir del voltaje**, corregido por la
-corriente. En LiFePO4 la curva es muy plana, así que puede desviarse unos 10 puntos, y
-mientras carga se muestra como aproximado (`≈`).
+El inversor no informa el % de carga. Hay dos formas de calcularlo:
+
+- **Contando la energía (recomendado).** Pon la capacidad de tu banco en
+  `capacidad_ah` (ver *Configuración*). El indicador suma la corriente que entra y sale de la
+  batería, así que el % baja y sube de forma continua, sin saltos. Se pone en 100 % cuando la batería
+  termina de cargar (voltaje alto con poca corriente de carga); hasta esa primera carga completa parte
+  de la estimación por voltaje y lo muestra con `≈`. La cuenta se guarda en
+  `~/.local/state/estacion-solar/contador.json`; si el indicador estuvo cerrado más de 10 minutos,
+  vuelve a partir del voltaje. Solo el indicador lleva la cuenta: `estacion-solar` en la terminal
+  muestra la del indicador.
+- **Por voltaje** (si no hay capacidad configurada). En LiFePO4 la curva es casi plana y el
+  inversor mide en pasos de 0,1 V, así que cada paso mueve el % entre 4 y 13 puntos y salta con el
+  consumo.
 
 ## Desarrollo
 

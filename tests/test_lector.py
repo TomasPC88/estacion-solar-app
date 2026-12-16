@@ -45,6 +45,18 @@ class Decodificar(unittest.TestCase):
         self.assertEqual(d["paneles_v"], 0.0)
         self.assertIsInstance(d["bateria_pct"], int)
 
+    def test_corriente_fina_y_celdas(self):
+        d = lector.decodificar(*registros())
+        self.assertAlmostEqual(d["bateria_a_fina"], -189 / 26.5, places=3)
+        self.assertEqual(d["celdas"], 8)
+        c = lector.decodificar(*registros(r25276=6))
+        self.assertAlmostEqual(c["bateria_a_fina"], 189 / 26.5, places=3)
+
+    def test_corriente_fina_sin_voltaje(self):
+        inv, bat, car = registros()
+        inv[4] = 0
+        self.assertEqual(lector.decodificar(inv, bat, car)["bateria_a_fina"], -6)
+
     def test_cargando(self):
         d = lector.decodificar(*registros(r25276=6))
         self.assertEqual(d["bateria_a"], 6)
@@ -74,7 +86,8 @@ class Config(unittest.TestCase):
     def test_valores_por_defecto(self):
         c = lector.cargar_config("/ruta/que/no/existe.ini")
         self.assertEqual(c, {"puerto": "/dev/ttyUSB0", "esclavo": 4, "baudios": 19200,
-                             "quimica": "lifepo4", "r_interna": 0.02, "intervalo": 10})
+                             "quimica": "lifepo4", "r_interna": 0.02, "intervalo": 10,
+                             "capacidad_ah": 0.0})
 
     def test_archivo(self):
         import tempfile, os
@@ -171,6 +184,12 @@ class ConfigTolerante(unittest.TestCase):
         c, avisos = lector.cargar_config_tolerante(ruta)
         self.assertEqual(c["intervalo"], 10)
         self.assertEqual(len(avisos), 1)
+
+    def test_capacidad(self):
+        c, avisos = lector.cargar_config_tolerante(self.escribir("[estacion]\ncapacidad_ah = 100\n"))
+        self.assertEqual((c["capacidad_ah"], avisos), (100.0, []))
+        c, avisos = lector.cargar_config_tolerante(self.escribir("[estacion]\ncapacidad_ah = -3\n"))
+        self.assertEqual((c["capacidad_ah"], len(avisos)), (0.0, 1))
 
     def test_numero_no_valido(self):
         ruta = self.escribir("[estacion]\nesclavo = cuatro\n")

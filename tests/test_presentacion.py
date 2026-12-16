@@ -48,5 +48,14 @@ class TextoError(unittest.TestCase):
         self.assertEqual(p.texto_error(["mal config"], "no responde"), "mal config\nno responde")
 
 
+class NotaPorcentaje(unittest.TestCase):
+    def test_casos(self):
+        self.assertEqual(p.nota_porcentaje({"metodo": "contador", "estimacion_fiable": True}), "")
+        self.assertEqual(p.nota_porcentaje({"metodo": "contador", "estimacion_fiable": False}),
+                         "estimado hasta la primera carga completa")
+        self.assertEqual(p.nota_porcentaje({"estimacion_fiable": True}), "")
+        self.assertEqual(p.nota_porcentaje({"estimacion_fiable": False}), "aproximado mientras carga")
+
+
 if __name__ == "__main__":
     unittest.main()

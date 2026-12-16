@@ -13,7 +13,8 @@ import time
 RUTA_CONFIG = os.path.expanduser("~/.config/estacion-solar/config.ini")
 
 POR_DEFECTO = {"puerto": "/dev/ttyUSB0", "esclavo": 4, "baudios": 19200,
-               "quimica": "lifepo4", "r_interna": 0.02, "intervalo": 10}
+               "quimica": "lifepo4", "r_interna": 0.02, "intervalo": 10,
+               "capacidad_ah": 0.0}
 
 BAUDIOS = {2400: termios.B2400, 4800: termios.B4800, 9600: termios.B9600,
            19200: termios.B19200, 38400: termios.B38400, 57600: termios.B57600,
@@ -54,6 +55,7 @@ def _leer_campos(ruta):
         "quimica": (lambda v: v.strip().lower(), lambda v: v in CURVAS),
         "r_interna": (float, lambda v: 0 <= v < 1),
         "intervalo": (int, lambda v: v >= 1),
+        "capacidad_ah": (float, lambda v: v >= 0),
     }
     for clave, (convertir, valido) in validos.items():
         if clave not in s:
@@ -126,11 +128,16 @@ def decodificar(inv, bat, car, quimica="lifepo4", r_interna=0.02):
     i_bat = -bat[1] if descargando else bat[1]
     celdas = celdas_por_tension(bat[2], quimica)
     v_reposo = v_bat - i_bat * r_interna
+    w_bat = -bat[0] if descargando else bat[0]
+    # 25274 son amperios enteros; potencia / voltaje da más resolución para contar Ah
+    a_fina = w_bat / v_bat if v_bat > 0 else float(i_bat)
     return {
         "bateria_pct": round(porcentaje(v_reposo / celdas, quimica)),
+        "bateria_a_fina": a_fina,
+        "celdas": celdas,
         "bateria_v": v_bat,
         "bateria_a": i_bat,
-        "bateria_w": -bat[0] if descargando else bat[0],
+        "bateria_w": w_bat,
         "estado": ESTADOS.get(inv[0], f"desconocido ({inv[0]})"),
         "paneles_v": car[4] / 10,
         "salida_v": inv[5] / 10,

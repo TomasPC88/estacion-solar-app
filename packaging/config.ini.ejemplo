@@ -10,5 +10,9 @@ baudios = 19200
 quimica = lifepo4
 # Resistencia interna del banco (ohmios), para corregir el voltaje con corriente
 r_interna = 0.02
+# Capacidad del banco en amperios-hora (Ah). Con ella el % se calcula contando la
+# energía que entra y sale, sin los saltos del voltaje. 0 = estimar por voltaje.
+# Si tu batería indica vatios-hora: Ah = Wh / voltaje nominal (2500 Wh / 25,6 V ≈ 100 Ah).
+capacidad_ah = 0
 # Segundos entre lecturas
 intervalo = 10

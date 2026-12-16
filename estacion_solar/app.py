@@ -26,7 +26,7 @@ try:
 except (ValueError, ImportError):
     Notify = None
 
-from . import lector, presentacion  # noqa: E402
+from . import contador, lector, presentacion  # noqa: E402
 
 FILAS = [
     ("bateria", "Batería"),
@@ -42,7 +42,8 @@ FILAS = [
 def textos(d):
     a = d["bateria_a"]
     flujo = "descargando" if a < 0 else ("cargando" if a > 0 else "en reposo")
-    aprox = "" if d["estimacion_fiable"] else " (aproximado mientras carga)"
+    nota = presentacion.nota_porcentaje(d)
+    aprox = f" ({nota})" if nota else ""
     return {
         "bateria": f"{d['bateria_pct']} %{aprox}\n{d['bateria_v']:.1f} V · {abs(a)} A {flujo} · {abs(d['bateria_w'])} W",
         "paneles": f"{d['paneles_v']:.1f} V",
@@ -143,6 +144,11 @@ def crear_bandeja(menu, detalles, al_clic):
 class Indicador:
     def __init__(self, config, salir, avisos=()):
         self.config = config
+        self.contador = None
+        if config["capacidad_ah"] > 0:
+            self.contador = contador.Contador(
+                config["capacidad_ah"], contador.ruta_estado(),
+                contador.V_LLENO.get(config["quimica"], contador.V_LLENO["lifepo4"]))
         self.avisos = list(avisos)
         self.ultimo = None
         self.ultima_hora = None
@@ -173,6 +179,8 @@ class Indicador:
         while True:
             try:
                 d, error = lector.medir(self.config), None
+                if self.contador:
+                    contador.aplicar(d, self.contador.actualizar(d))
             except lector.ErrorLectura as e:
                 d, error = None, str(e)
             except Exception as e:  # que un fallo inesperado no mate el sondeo
