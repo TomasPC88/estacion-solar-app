@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Estación solar
+Comment=Muestra el porcentaje de batería de la estación solar junto al reloj
+Exec=estacion-solar-indicador
+Icon=battery
+Terminal=false
+Categories=Utility;Monitor;
+Keywords=solar;batería;inversor;MUST;
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,14 @@
+# Copia este archivo a ~/.config/estacion-solar/config.ini y ajusta lo que necesites.
+[estacion]
+# Puerto serie donde aparece el inversor
+puerto = /dev/ttyUSB0
+# Dirección Modbus del inversor
+esclavo = 4
+# Velocidad: 2400, 4800, 9600, 19200, 38400, 57600 o 115200
+baudios = 19200
+# Tipo de batería: lifepo4 o plomo
+quimica = lifepo4
+# Resistencia interna del banco (ohmios), para corregir el voltaje con corriente
+r_interna = 0.02
+# Segundos entre lecturas
+intervalo = 10

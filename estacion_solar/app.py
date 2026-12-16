@@ -6,7 +6,7 @@ import time
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 try:  # Cinnamon / Linux Mint: muestra el texto junto al icono
     gi.require_version("XApp", "1.0")
@@ -71,7 +71,7 @@ class Ventana(Gtk.Window):
         for i, (clave, titulo) in enumerate(FILAS):
             t = Gtk.Label(label=titulo, xalign=0, yalign=0)
             t.get_style_context().add_class("dim-label")
-            v = Gtk.Label(label="—", xalign=0, selectable=True)
+            v = Gtk.Label(label="—", xalign=0)
             rejilla.attach(t, 0, i, 1, 1)
             rejilla.attach(v, 1, i, 1, 1)
             self.valores[clave] = v
@@ -141,7 +141,7 @@ def crear_bandeja(menu, detalles, al_clic):
 
 
 class Indicador:
-    def __init__(self, config):
+    def __init__(self, config, salir):
         self.config = config
         self.ultimo = None
         self.ultima_hora = None
@@ -152,8 +152,9 @@ class Indicador:
         self.resumen = Gtk.MenuItem(label="Leyendo la estación…", sensitive=False)
         detalles = Gtk.MenuItem(label="Ver detalles")
         detalles.connect("activate", lambda *_: self.mostrar())
+        salir_app = salir
         salir = Gtk.MenuItem(label="Salir")
-        salir.connect("activate", lambda *_: Gtk.main_quit())
+        salir.connect("activate", lambda *_: salir_app())
         for item in (self.resumen, Gtk.SeparatorMenuItem(), detalles, salir):
             menu.append(item)
         menu.show_all()
@@ -198,11 +199,27 @@ class Indicador:
         return False
 
 
+class Aplicacion(Gtk.Application):
+    """Una sola instancia: abrirla otra vez muestra la ventana de la que ya está en marcha."""
+
+    def __init__(self):
+        super().__init__(application_id="io.github.tomaspc88.EstacionSolar",
+                         flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.indicador = None
+
+    def do_activate(self):
+        if self.indicador is None:
+            try:
+                config = lector.cargar_config()
+            except lector.ErrorLectura as e:
+                config = dict(lector.POR_DEFECTO)
+                print(f"Aviso: {e}. Uso los valores por defecto.")
+            self.indicador = Indicador(config, self.quit)
+            self.add_window(self.indicador.ventana)
+            self.hold()
+        else:
+            self.indicador.mostrar()
+
+
 def main():
-    try:
-        config = lector.cargar_config()
-    except lector.ErrorLectura as e:
-        config = dict(lector.POR_DEFECTO)
-        print(f"Aviso: {e}. Uso los valores por defecto.")
-    Indicador(config)
-    Gtk.main()
+    Aplicacion().run(None)
