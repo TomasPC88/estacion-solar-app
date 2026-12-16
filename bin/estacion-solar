@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Lee la estación solar y muestra el % de batería en la terminal.
+
+Uso:  estacion-solar              una lectura
+      estacion-solar --json       una lectura en JSON
+      estacion-solar --vigilar 10 repite cada 10 s
+"""
+import argparse
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+from estacion_solar import lector  # noqa: E402
+
+
+def mostrar(d):
+    nota = "" if d["estimacion_fiable"] else "  (cargando: el % es aproximado)"
+    a = d["bateria_a"]
+    flujo = "descargando" if a < 0 else ("cargando" if a > 0 else "en reposo")
+    print(f"Batería: {d['bateria_pct']} %{nota}")
+    print(f"  {d['bateria_v']:.1f} V, {abs(a)} A {flujo}, {abs(d['bateria_w'])} W")
+    print(f"Estado: {d['estado']}")
+    print(f"Paneles: {d['paneles_v']:.1f} V   Salida: {d['salida_v']:.1f} V {d['salida_hz']:.2f} Hz")
+    print(f"Consumo: {d['consumo_w']} W ({d['consumo_pct']} %)   Temperatura: {d['temperatura_c']} °C")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Lee la estación solar y estima el % de batería")
+    ap.add_argument("--json", action="store_true", help="salida en JSON")
+    ap.add_argument("--vigilar", type=float, metavar="SEG", help="repetir cada SEG segundos")
+    ap.add_argument("--config", default=lector.RUTA_CONFIG, help="archivo de configuración")
+    a = ap.parse_args()
+    try:
+        config = lector.cargar_config(a.config)
+    except lector.ErrorLectura as e:
+        sys.exit(f"Error: {e}")
+    while True:
+        try:
+            d = lector.medir(config)
+            if a.json:
+                print(json.dumps(d, ensure_ascii=False), flush=True)
+            else:
+                mostrar(d)
+        except lector.ErrorLectura as e:
+            print(f"Error: {e}", file=sys.stderr, flush=True)
+            if not a.vigilar:
+                sys.exit(1)
+        if not a.vigilar:
+            break
+        if not a.json:
+            print("-" * 40, flush=True)
+        try:
+            time.sleep(a.vigilar)
+        except KeyboardInterrupt:
+            break
+
+
+if __name__ == "__main__":
+    main()
