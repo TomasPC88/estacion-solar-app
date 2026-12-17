@@ -13,6 +13,7 @@ import time
 
 V_LLENO = {"lifepo4": 3.45, "plomo": 2.35}   # voltios por celda al terminar la carga
 CORRIENTE_COLA = 0.05       # fracción de la capacidad: fin de carga por debajo de esto
+CORRIENTE_MAXIMA = 2.0      # en «C»: más que esto es una lectura errónea, no se cuenta
 HUECO_MAXIMO = 10 * 60      # segundos sin lecturas a partir de los que se pierde la cuenta
 
 
@@ -86,7 +87,7 @@ class Contador:
         if self.ah is None or dt is None or dt > HUECO_MAXIMO:
             self.ah = self.capacidad * d["bateria_pct"] / 100
             self.calibrado = False
-        elif dt > 0:
+        elif dt > 0 and abs(corriente) <= CORRIENTE_MAXIMA * self.capacidad:
             self.ah += corriente * dt / 3600
         self.ah = min(max(self.ah, 0.0), self.capacidad)
 

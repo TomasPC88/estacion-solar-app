@@ -46,6 +46,12 @@ class Cuenta(Base):
                   for i, p in enumerate([53, 70, 53, 82, 40, 70], start=1)]
         self.assertTrue(all(x == 70 for x in vistos), vistos)
 
+    def test_corriente_absurda_no_cuenta(self):
+        self.c.actualizar(lectura(pct_v=60, a=-5), ahora=0)
+        r = self.c.actualizar(lectura(pct_v=60, a=2360.0), ahora=10)
+        self.assertEqual(r["pct"], 60)
+        self.assertAlmostEqual(self.c.ah, 60.0, places=6)
+
     def test_limites(self):
         self.c.actualizar(lectura(pct_v=99, a=50), ahora=0)
         r = self.c.actualizar(lectura(pct_v=99, a=50), ahora=590)

@@ -3,6 +3,15 @@ import unittest
 from estacion_solar import lector
 
 
+CARGANDO = [64427, 65497, 24, 44]   # 25273..25276 leídos el 2026-12-17 cargando de la red
+
+
+def registros_carga():
+    inv, _, car = registros()
+    inv[0], inv[4] = 4, 273              # bypass, 27,3 V
+    return inv, list(CARGANDO), car
+
+
 def registros(r25276=65530):
     """Registros reales leídos de la estación el 2026-12-16."""
     inv = [0] * 40
@@ -49,8 +58,6 @@ class Decodificar(unittest.TestCase):
         d = lector.decodificar(*registros())
         self.assertAlmostEqual(d["bateria_a_fina"], -189 / 26.5, places=3)
         self.assertEqual(d["celdas"], 8)
-        c = lector.decodificar(*registros(r25276=6))
-        self.assertAlmostEqual(c["bateria_a_fina"], 189 / 26.5, places=3)
 
     def test_corriente_fina_sin_voltaje(self):
         inv, bat, car = registros()
@@ -58,9 +65,19 @@ class Decodificar(unittest.TestCase):
         self.assertEqual(lector.decodificar(inv, bat, car)["bateria_a_fina"], -6)
 
     def test_cargando(self):
-        d = lector.decodificar(*registros(r25276=6))
-        self.assertEqual(d["bateria_a"], 6)
+        d = lector.decodificar(*registros_carga())
+        self.assertEqual(d["bateria_a"], 39)
+        self.assertEqual(d["bateria_w"], 1109)
+        self.assertAlmostEqual(d["bateria_a_fina"], 1109 / 27.3, places=3)
         self.assertIs(d["estimacion_fiable"], False)
+        self.assertGreater(d["bateria_pct"], 0)
+
+    def test_en_reposo(self):
+        inv, bat, car = registros()
+        bat[0] = bat[1] = 0
+        bat[3] = 0
+        d = lector.decodificar(inv, bat, car)
+        self.assertEqual((d["bateria_a"], d["bateria_w"], d["bateria_a_fina"]), (0, 0, 0.0))
 
 
 class Celdas(unittest.TestCase):

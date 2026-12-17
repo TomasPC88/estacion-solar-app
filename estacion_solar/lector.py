@@ -124,11 +124,12 @@ def con_signo(v):
 def decodificar(inv, bat, car, quimica="lifepo4", r_interna=0.02):
     """inv: 40 registros desde 25201; bat: 4 desde 25273; car: 10 desde 15201."""
     v_bat = inv[4] / 10
-    descargando = con_signo(bat[3]) < 0      # 25276 negativo = descargando
-    i_bat = -bat[1] if descargando else bat[1]
+    # 25273 (W) y 25274 (A) llevan signo: positivo = descarga, negativo = carga.
+    # Aquí se invierte para que + sea carga y − descarga.
+    w_bat = -con_signo(bat[0])
+    i_bat = -con_signo(bat[1])
     celdas = celdas_por_tension(bat[2], quimica)
     v_reposo = v_bat - i_bat * r_interna
-    w_bat = -bat[0] if descargando else bat[0]
     # 25274 son amperios enteros; potencia / voltaje da más resolución para contar Ah
     a_fina = w_bat / v_bat if v_bat > 0 else float(i_bat)
     return {
