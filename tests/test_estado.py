@@ -1,4 +1,5 @@
 import os
+import sys
 import tempfile
 import unittest
 
@@ -70,6 +71,7 @@ class Archivo(unittest.TestCase):
             f.write("{roto")
         self.assertIsNone(estado.leer(self.ruta, ahora=0))
 
+    @unittest.skipIf(sys.platform == "win32", "ruta de Linux")
     def test_ruta_en_runtime(self):
         os.environ["XDG_RUNTIME_DIR"] = "/run/user/1234"
         self.assertEqual(estado.ruta(), "/run/user/1234/estacion-solar/estado.json")

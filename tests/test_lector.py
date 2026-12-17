@@ -1,6 +1,9 @@
+import sys
 import unittest
 
 from estacion_solar import lector
+
+SOLO_LINUX = unittest.skipIf(sys.platform == "win32", "acceso al puerto de Linux (termios)")
 
 
 CARGANDO = [64427, 65497, 24, 44]   # 25273..25276 leídos el 2026-12-17 cargando de la red
@@ -100,6 +103,7 @@ class Plomo(unittest.TestCase):
 
 
 class Config(unittest.TestCase):
+    @SOLO_LINUX
     def test_valores_por_defecto(self):
         c = lector.cargar_config("/ruta/que/no/existe.ini")
         self.assertEqual(c, {"puerto": "/dev/ttyUSB0", "esclavo": 4, "baudios": 19200,
@@ -149,6 +153,7 @@ def fds_abiertos():
     return len(os.listdir("/proc/self/fd"))
 
 
+@SOLO_LINUX
 class FallosDePuerto(unittest.TestCase):
     def test_no_es_tty_no_deja_fd_abierto(self):
         import tempfile
@@ -215,6 +220,7 @@ class ConfigTolerante(unittest.TestCase):
         self.assertEqual(len(avisos), 1)
 
 
+@SOLO_LINUX
 class Concurrencia(unittest.TestCase):
     def test_eagain_se_reintenta(self):
         from unittest import mock

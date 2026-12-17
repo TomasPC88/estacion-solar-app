@@ -3,9 +3,14 @@ baja y deja la vista preparada en estado.json para el applet y el indicador.
 
 Es el único que escribe la cuenta de Ah, y solo puede haber uno por usuario.
 """
-import fcntl
 import os
+import sys
 import time
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
 
 from . import contador, estado, lector, presentacion
 
@@ -15,8 +20,11 @@ def tomar_cerrojo(ruta):
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     fd = os.open(ruta, os.O_RDWR | os.O_CREAT, 0o600)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
+        if sys.platform == "win32":
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
         os.close(fd)
         return None
     return fd

@@ -4,21 +4,31 @@ por Modbus RTU, y estimación del % de batería a partir del voltaje.
 Solo usa la función 3 (leer registros): no cambia ningún ajuste del equipo.
 """
 import configparser
-import fcntl
 import os
-import select
-import termios
+import sys
 import time
 
-RUTA_CONFIG = os.path.expanduser("~/.config/estacion-solar/config.ini")
+WINDOWS = sys.platform == "win32"
+if not WINDOWS:
+    import fcntl
+    import select
+    import termios
 
-POR_DEFECTO = {"puerto": "/dev/ttyUSB0", "esclavo": 4, "baudios": 19200,
+if WINDOWS:
+    RUTA_CONFIG = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")),
+                               "estacion-solar", "config.ini")
+else:
+    RUTA_CONFIG = os.path.expanduser("~/.config/estacion-solar/config.ini")
+
+POR_DEFECTO = {"puerto": "auto" if WINDOWS else "/dev/ttyUSB0", "esclavo": 4, "baudios": 19200,
                "quimica": "lifepo4", "r_interna": 0.02, "intervalo": 10,
                "capacidad_ah": 0.0}
 
-BAUDIOS = {2400: termios.B2400, 4800: termios.B4800, 9600: termios.B9600,
-           19200: termios.B19200, 38400: termios.B38400, 57600: termios.B57600,
-           115200: termios.B115200}
+BAUDIOS = (2400, 4800, 9600, 19200, 38400, 57600, 115200)
+
+# Adaptadores USB-serie habituales (VID, PID); los mismos que la regla udev del paquete .deb
+ADAPTADORES = ((0x1A86, 0x7523), (0x10C4, 0xEA60), (0x067B, 0x2303), (0x0403, 0x6001))
+INTENTOS_APERTURA = 12   # × 0,25 s: si otro programa tiene el COM, esperar unos 3 s
 
 # Voltaje por celda en reposo -> %
 CURVAS = {
@@ -174,7 +184,7 @@ def _abrir(config):
         a = termios.tcgetattr(fd)
         a[0] = a[1] = a[3] = 0
         a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
-        a[4] = a[5] = BAUDIOS[config["baudios"]]
+        a[4] = a[5] = getattr(termios, f"B{config['baudios']}")
         termios.tcsetattr(fd, termios.TCSANOW, a)
     except (OSError, termios.error) as e:
         os.close(fd)
@@ -203,8 +213,71 @@ def _leer(fd, esclavo, reg, n):
     raise ErrorLectura("La estación no responde (revisa el cable y la configuración)")
 
 
+def elegir_puerto(puertos):
+    """puertos: [(dispositivo, vid, pid)]. El primero que sea un adaptador conocido, o None."""
+    for dispositivo, vid, pid in puertos:
+        if (vid, pid) in ADAPTADORES:
+            return dispositivo
+    return None
+
+
+def _leer_serie(ser, esclavo, reg, n):
+    for _ in range(3):
+        ser.reset_input_buffer()
+        f = bytes([esclavo, 3, reg >> 8, reg & 255, 0, n])
+        ser.write(f + crc16(f))
+        regs = validar_respuesta(ser.read(5 + 2 * n), n)
+        if regs is not None:
+            return regs
+        time.sleep(0.15)
+    raise ErrorLectura("La estación no responde (revisa el cable y la configuración)")
+
+
+class PuertoOcupado(Exception):
+    """El COM existe pero lo tiene abierto otro programa."""
+
+
+class PuertoInexistente(Exception):
+    """El COM no existe (adaptador desenchufado)."""
+
+
+def medir_serie(config, abrir=None, listar=None, espera=0.25):
+    """Lectura por el puerto COM de Windows. abrir(puerto, baudios) devuelve un objeto con
+    reset_input_buffer/write/read/close; abrir y listar se inyectan en las pruebas."""
+    if abrir is None or listar is None:
+        from .win32 import serie
+        abrir, listar = abrir or serie.PuertoCOM, listar or serie.listar_com
+    puerto = config["puerto"]
+    if puerto == "auto":
+        puerto = elegir_puerto(listar())
+        if puerto is None:
+            raise ErrorLectura("Estación no conectada (no se encuentra ningún adaptador USB-serie)")
+    ser = None
+    for _ in range(INTENTOS_APERTURA):
+        try:
+            ser = abrir(puerto, config["baudios"])
+            break
+        except PuertoInexistente:
+            raise ErrorLectura(f"Estación no conectada ({puerto} no existe)")
+        except PuertoOcupado:
+            time.sleep(espera)   # el COM lo tiene otro programa: esperar su turno
+    if ser is None:
+        raise ErrorLectura(f"{puerto} está ocupado por otro programa")
+    try:
+        inv = _leer_serie(ser, config["esclavo"], 25201, 40)
+        bat = _leer_serie(ser, config["esclavo"], 25273, 4)
+        car = _leer_serie(ser, config["esclavo"], 15201, 10)
+    except OSError as e:
+        raise ErrorLectura(f"Error de comunicación (¿se desconectó la estación?): {e}")
+    finally:
+        ser.close()
+    return decodificar(inv, bat, car, config["quimica"], config["r_interna"])
+
+
 def medir(config=None):
     config = config or cargar_config()
+    if WINDOWS:
+        return medir_serie(config)
     fd = _abrir(config)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)   # otro programa leyendo a la vez espera su turno
