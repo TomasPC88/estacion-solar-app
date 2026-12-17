@@ -111,3 +111,11 @@ def vista(d, error, avisos, hora, t):
         "error": texto_error(avisos, error),
         "datos": d,
     }
+
+
+def diseno_icono(v):
+    """Qué dibujar en el icono de Windows: fondo del color del nivel y el número en blanco."""
+    if not v or v.get("pct") is None:
+        return {"fondo": COLORES["sin"], "texto": "?", "letra": 0.68}
+    pct = max(0, min(100, v["pct"]))
+    return {"fondo": COLORES[v["nivel"]], "texto": str(pct), "letra": 0.68 if pct < 100 else 0.5}
