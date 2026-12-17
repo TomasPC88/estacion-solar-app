@@ -11,13 +11,15 @@ LIB="$RAIZ/usr/lib/estacion-solar"
 install -d "$LIB/estacion_solar" "$LIB/bin" "$RAIZ/usr/bin" "$RAIZ/DEBIAN" \
     "$RAIZ/usr/share/applications" "$RAIZ/etc/xdg/autostart" \
     "$RAIZ/usr/lib/udev/rules.d" "$RAIZ/usr/share/doc/estacion-solar" \
-    "$RAIZ/usr/share/cinnamon/applets/estacion-solar@tomaspc88"
+    "$RAIZ/usr/share/cinnamon/applets/estacion-solar@tomaspc88" \
+    "$RAIZ/usr/share/cinnamon/desklets/estacion-solar-desklet@tomaspc88"
 install -m 644 estacion_solar/*.py "$LIB/estacion_solar/"
 install -m 755 bin/estacion-solar bin/estacion-solar-indicador bin/estacion-solar-servicio "$LIB/bin/"
 ln -s ../lib/estacion-solar/bin/estacion-solar "$RAIZ/usr/bin/estacion-solar"
 ln -s ../lib/estacion-solar/bin/estacion-solar-indicador "$RAIZ/usr/bin/estacion-solar-indicador"
 ln -s ../lib/estacion-solar/bin/estacion-solar-servicio "$RAIZ/usr/bin/estacion-solar-servicio"
-install -m 644 packaging/cinnamon/estacion-solar@tomaspc88/* "$RAIZ/usr/share/cinnamon/applets/estacion-solar@tomaspc88/"
+install -m 644 packaging/cinnamon/applet/estacion-solar@tomaspc88/* "$RAIZ/usr/share/cinnamon/applets/estacion-solar@tomaspc88/"
+install -m 644 packaging/cinnamon/desklet/estacion-solar-desklet@tomaspc88/* "$RAIZ/usr/share/cinnamon/desklets/estacion-solar-desklet@tomaspc88/"
 install -m 644 packaging/estacion-solar-servicio.desktop "$RAIZ/etc/xdg/autostart/"
 install -m 644 packaging/estacion-solar.desktop "$RAIZ/usr/share/applications/"
 install -m 644 packaging/estacion-solar.desktop "$RAIZ/etc/xdg/autostart/"

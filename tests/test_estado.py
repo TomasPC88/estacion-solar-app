@@ -36,6 +36,21 @@ class Filas(unittest.TestCase):
         self.assertEqual(v["error"], "Estación no conectada")
 
 
+class Resumen(unittest.TestCase):
+    def test_tres_lineas(self):
+        self.assertEqual(presentacion.resumen(D), [
+            "27,3 V · 39 A cargando",
+            "Consumo 136 W · Paneles 0,0 V",
+            "Con red (bypass) · 53 °C",
+        ])
+
+    def test_en_la_vista(self):
+        v = presentacion.vista(D, None, [], "12:30:00", t=1.0)
+        self.assertEqual((v["pct"], len(v["resumen"])), (78, 3))
+        v = presentacion.vista(None, "x", [], None, t=1.0)
+        self.assertEqual((v["pct"], v["resumen"]), (None, []))
+
+
 class Archivo(unittest.TestCase):
     def setUp(self):
         self.ruta = os.path.join(tempfile.mkdtemp(), "sub", "estado.json")

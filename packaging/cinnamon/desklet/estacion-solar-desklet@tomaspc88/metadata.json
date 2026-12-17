@@ -1,0 +1,9 @@
+{
+  "uuid": "estacion-solar-desklet@tomaspc88",
+  "name": "Estación solar",
+  "description": "Porcentaje de batería de la estación solar en el escritorio",
+  "icon": "battery-level-80-symbolic",
+  "prevent-decorations": true,
+  "max-instances": "1",
+  "website": "https://github.com/TomasPC88/estacion-solar-app"
+}

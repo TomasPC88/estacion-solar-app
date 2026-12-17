@@ -18,6 +18,9 @@ Funciona en Linux Mint, Ubuntu, Debian y derivados.
 *Applets* → *Estación solar* → *+*. Al hacer clic muestra todos los datos en un menú como el de la
 Wi-Fi o el sonido. Mientras el applet está en el panel, el icono de bandeja se oculta solo.
 
+También hay un **desklet** para el escritorio, con el % grande, una barra de color y un
+resumen en tres líneas: clic derecho en el escritorio → *Añadir desklets* → *Estación solar*.
+
 **En otros escritorios** se usa un icono en la bandeja (AppIndicator) con el mismo menú.
 
 Por debajo, `estacion-solar-servicio` lee la estación en segundo plano (arranca solo al iniciar

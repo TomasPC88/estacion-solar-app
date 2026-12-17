@@ -84,6 +84,18 @@ def filas(d):
     ]
 
 
+def resumen(d):
+    """Tres líneas cortas para el desklet del escritorio."""
+    a = d["bateria_a"]
+    flujo = "descargando" if a < 0 else ("cargando" if a > 0 else "en reposo")
+    estado = d["estado"][:1].upper() + d["estado"][1:]
+    return [
+        f"{_num(d['bateria_v'])} V · {abs(a)} A {flujo}",
+        f"Consumo {d['consumo_w']} W · Paneles {_num(d['paneles_v'])} V",
+        f"{estado} · {d['temperatura_c']} °C",
+    ]
+
+
 def vista(d, error, avisos, hora, t):
     """Todo lo que necesita quien muestra los datos (applet, indicador), ya preparado."""
     return {
@@ -94,6 +106,8 @@ def vista(d, error, avisos, hora, t):
         "nivel": nivel(d["bateria_pct"]) if d else "sin",
         "nota": nota_porcentaje(d) if d else "",
         "filas": filas(d) if d else [],
+        "resumen": resumen(d) if d else [],
+        "pct": d["bateria_pct"] if d else None,
         "error": texto_error(avisos, error),
         "datos": d,
     }
