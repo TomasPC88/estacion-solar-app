@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Servicio de la estación solar
+Comment=Lee la estación solar en segundo plano para el applet y el indicador
+Exec=estacion-solar-servicio
+Icon=battery
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

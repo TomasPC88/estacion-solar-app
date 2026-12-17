@@ -63,3 +63,37 @@ def nota_porcentaje(d):
     if d.get("metodo") == "contador":
         return "estimado hasta la primera carga completa"
     return "aproximado mientras carga"
+
+
+def _num(x, decimales=1):
+    return f"{x:.{decimales}f}".replace(".", ",")
+
+
+def filas(d):
+    """Filas del menú: (icono, título, texto)."""
+    a = d["bateria_a"]
+    flujo = "descargando" if a < 0 else ("cargando" if a > 0 else "en reposo")
+    return [
+        (nombre_icono(d), "Batería",
+         f"{etiqueta(d)} · {_num(d['bateria_v'])} V · {abs(a)} A {flujo} · {abs(d['bateria_w'])} W"),
+        ("weather-clear-symbolic", "Paneles", f"{_num(d['paneles_v'])} V"),
+        ("ac-adapter-symbolic", "Salida", f"{_num(d['salida_v'])} V · {_num(d['salida_hz'], 2)} Hz"),
+        ("power-profile-balanced-symbolic", "Consumo", f"{d['consumo_w']} W ({d['consumo_pct']} %)"),
+        ("dialog-information-symbolic", "Estado", d["estado"]),
+        ("xsi-temperature-symbolic", "Temperatura", f"{d['temperatura_c']} °C"),
+    ]
+
+
+def vista(d, error, avisos, hora, t):
+    """Todo lo que necesita quien muestra los datos (applet, indicador), ya preparado."""
+    return {
+        "t": t,
+        "hora": hora,
+        "etiqueta": etiqueta(d),
+        "icono": nombre_icono(d),
+        "nivel": nivel(d["bateria_pct"]) if d else "sin",
+        "nota": nota_porcentaje(d) if d else "",
+        "filas": filas(d) if d else [],
+        "error": texto_error(avisos, error),
+        "datos": d,
+    }

@@ -12,8 +12,17 @@ con una ventana de detalles y un aviso cuando la batería baja del 20 %.
 2. Dale **doble clic** y pulsa *Instalar* (o `sudo apt install ./estacion-solar_*.deb`).
 3. Conecta la estación por USB y cierra e inicia sesión (o abre *Estación solar* desde el menú).
 
-Funciona en Linux Mint, Ubuntu, Debian y derivados. En Cinnamon se ve el % junto al icono;
-en otros escritorios usa la bandeja de AppIndicator.
+Funciona en Linux Mint, Ubuntu, Debian y derivados.
+
+**En Cinnamon (Linux Mint)** añade el applet al panel una vez: clic derecho en el panel →
+*Applets* → *Estación solar* → *+*. Al hacer clic muestra todos los datos en un menú como el de la
+Wi-Fi o el sonido. Mientras el applet está en el panel, el icono de bandeja se oculta solo.
+
+**En otros escritorios** se usa un icono en la bandeja (AppIndicator) con el mismo menú.
+
+Por debajo, `estacion-solar-servicio` lee la estación en segundo plano (arranca solo al iniciar
+sesión) y deja los datos en `$XDG_RUNTIME_DIR/estacion-solar/estado.json`, que el applet y el
+indicador solo muestran.
 
 ## Equipos compatibles
 

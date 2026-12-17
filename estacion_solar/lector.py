@@ -29,7 +29,7 @@ CURVAS = {
 }
 
 ESTADOS = {0: "encendiendo", 1: "autotest", 2: "con batería (sin red)", 3: "con red",
-           4: "bypass", 5: "detenido", 6: "cargando desde la red"}
+           4: "con red (bypass)", 5: "detenido", 6: "cargando desde la red"}
 
 
 class ErrorLectura(Exception):

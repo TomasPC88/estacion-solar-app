@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Servicio en segundo plano de la estación solar (lo usan el applet y el indicador)."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+from estacion_solar.servicio import main  # noqa: E402
+
+main()
