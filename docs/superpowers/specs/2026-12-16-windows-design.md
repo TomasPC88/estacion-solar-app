@@ -45,3 +45,21 @@ ver el % de batería de un vistazo en la bandeja, y poder repartirla con un inst
 - `puerto = auto` (por defecto en Windows): primer puerto cuyo VID:PID esté en la lista de la regla udev.
 - Autoarranque con la clave `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - El instalador no pide administrador (instala en el perfil del usuario).
+
+## Ajustes al retomarlo (2026-12-17, decisiones de Claude)
+
+La app de Linux cambió desde este diseño: ahora un `Servicio` lee la estación, lleva la cuenta de
+Ah y prepara la `vista` (etiqueta, icono, filas, resumen), y Tomás prefirió un menú a una ventana.
+
+- **Sin ventana de Tkinter.** Clic derecho → menú nativo de Windows con una fila por dato (como el
+  applet de Cinnamon), «Iniciar con Windows» y «Salir». Clic izquierdo → notificación de Windows
+  con el % y el resumen de tres líneas (pystray no deja abrir el menú con el clic izquierdo).
+- **Un solo proceso.** La app de bandeja ejecuta el mismo `Servicio` en un hilo; no hace falta un
+  servicio aparte. Una sola instancia con un cerrojo de archivo (`msvcrt.locking` en Windows).
+- **Puerto.** `lector` elige el transporte según el sistema: termios en Linux (sin cambios),
+  pyserial en Windows. `puerto = auto` (por defecto en Windows) busca el primer COM cuyo VID:PID
+  esté en la lista de adaptadores de la regla udev. Si el COM está ocupado, se reintenta ~3 s.
+- **Rutas en Windows.** Configuración en `%APPDATA%\estacion-solar\config.ini`; cuenta de Ah y
+  vista en `%LOCALAPPDATA%\estacion-solar\`.
+- **Icono.** 64×64 dibujado con Pillow: cuadrado redondeado del color del nivel y el número en
+  blanco; «?» en gris sin datos.
