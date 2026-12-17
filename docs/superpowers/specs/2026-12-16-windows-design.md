@@ -63,3 +63,18 @@ Ah y prepara la `vista` (etiqueta, icono, filas, resumen), y Tomás prefirió un
   vista en `%LOCALAPPDATA%\estacion-solar\`.
 - **Icono.** 64×64 dibujado con Pillow: cuadrado redondeado del color del nivel y el número en
   blanco; «?» en gris sin datos.
+
+## Sin dependencias (2026-12-17, petición de Tomás)
+
+Tomás pidió usar las menos librerías posibles. Sustituye a lo anterior donde lo contradiga:
+**en tiempo de ejecución solo la biblioteca estándar** — nada de pyserial, pystray, Pillow ni
+Tkinter.
+
+- Puerto COM: API Win32 con `ctypes` (`CreateFileW`, `SetCommState`, `ReadFile`…), en
+  `estacion_solar/win32/serie.py`. Adaptadores buscados en el registro con `winreg`
+  (`Enum\USB` y `Enum\FTDIBUS`, cruzado con `HARDWARE\DEVICEMAP\SERIALCOMM`).
+- Icono: dibujado con GDI (`win32/icono.py`). Bandeja, menú y notificaciones con
+  `Shell_NotifyIconW` y una ventana oculta (`win32/bandeja.py`). Autoarranque con `winreg`.
+- Errores inesperados a `%LOCALAPPDATA%\estacion-solar\errores.log`; si el sondeo se atasca más
+  de 3 intervalos el icono pasa a «?».
+- PyInstaller e Inno Setup solo se usan para construir el instalador en GitHub Actions.

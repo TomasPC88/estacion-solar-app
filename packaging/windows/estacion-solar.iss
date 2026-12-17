@@ -21,6 +21,8 @@ UninstallDisplayIcon={app}\EstacionSolar.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
 LicenseFile=..\..\LICENSE
 
@@ -32,7 +34,7 @@ Name: "autoarranque"; Description: "Iniciar con Windows"; GroupDescription: "Opc
 
 [Files]
 Source: "..\..\build\windows\EstacionSolar\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-Source: "..\config.ini.ejemplo"; DestDir: "{app}"; DestName: "config.ini.ejemplo"; Flags: ignoreversion
+Source: "config.ini.ejemplo"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\Estación solar"; Filename: "{app}\EstacionSolar.exe"
@@ -41,6 +43,9 @@ Name: "{userprograms}\Estación solar"; Filename: "{app}\EstacionSolar.exe"
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; \
   ValueName: "EstacionSolar"; ValueData: """{app}\EstacionSolar.exe"""; Tasks: autoarranque; \
   Flags: uninsdeletevalue
+; Al desinstalar, borrar también el autoarranque si se activó desde el menú de la app.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; \
+  ValueName: "EstacionSolar"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\EstacionSolar.exe"; Description: "Abrir Estación solar"; Flags: nowait postinstall skipifsilent

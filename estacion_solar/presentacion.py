@@ -159,3 +159,10 @@ def aviso_clic(v):
     if not v or not v.get("resumen"):
         return "Estación solar", (v or {}).get("error") or "Sin datos de la estación"
     return f"Estación solar {v['etiqueta']}", "\n".join(v["resumen"])
+
+
+def vista_vigente(v, ahora, intervalo):
+    """La vista si es reciente (menos de 3 intervalos); None si el sondeo se ha atascado."""
+    if v is None or ahora - v["t"] > 3 * intervalo:
+        return None
+    return v

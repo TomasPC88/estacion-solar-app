@@ -42,6 +42,10 @@ menú con todos los datos, *Iniciar con Windows* y *Salir*. El puerto COM se det
 configuración va en `%APPDATA%\estacion-solar\config.ini` (hay un ejemplo en la carpeta del
 programa). Solo usa la biblioteca estándar de Python: no instala nada más.
 
+En Windows 11 los iconos nuevos aparecen ocultos tras la flecha **^** de la bandeja: arrástralo a
+la barra para tenerlo siempre a la vista. Si algo falla, los errores quedan en
+`%LOCALAPPDATA%\estacion-solar\errores.log`.
+
 ## Equipos compatibles
 
 Inversores híbridos con mapa de registros tipo **MUST PV1800 / PH1800** por USB

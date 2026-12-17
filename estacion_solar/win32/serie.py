@@ -4,7 +4,7 @@ import re
 import winreg
 from ctypes import wintypes
 
-from ..lector import PuertoInexistente, PuertoOcupado
+from ..lector import PuertoInexistente, PuertoOcupado, vid_pid_de
 
 _k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -92,6 +92,8 @@ class PuertoCOM:
     def write(self, datos):
         escritos = wintypes.DWORD()
         _comprobar(_k32.WriteFile(self.h, datos, len(datos), ctypes.byref(escritos), None))
+        if escritos.value != len(datos):
+            raise OSError(f"solo se escribieron {escritos.value} de {len(datos)} bytes")
 
     def read(self, n):
         datos = b""
@@ -135,20 +137,31 @@ def listar_com():
     except OSError:
         return []
     usb = {}
-    try:
-        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Enum\USB") as raiz:
+    # Los USB normales están en Enum\USB; los FTDI con su driver VCP, en Enum\FTDIBUS.
+    for rama in (r"SYSTEM\CurrentControlSet\Enum\USB", r"SYSTEM\CurrentControlSet\Enum\FTDIBUS"):
+        try:
+            raiz = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, rama)
+        except OSError:
+            continue
+        with raiz:
             for dispositivo in _subclaves(raiz):
-                m = re.match(r"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", dispositivo, re.I)
-                if not m:
+                ids = vid_pid_de(dispositivo)
+                if not ids:
                     continue
-                with winreg.OpenKey(raiz, dispositivo) as kd:
+                try:
+                    kd = winreg.OpenKey(raiz, dispositivo)
+                except OSError:
+                    continue   # una clave sin permiso no debe cortar la búsqueda
+                with kd:
                     for instancia in _subclaves(kd):
                         try:
                             with winreg.OpenKey(kd, instancia + r"\Device Parameters") as kp:
                                 com = winreg.QueryValueEx(kp, "PortName")[0]
                         except OSError:
                             continue
-                        usb[com] = (int(m.group(1), 16), int(m.group(2), 16))
-    except OSError:
-        pass
-    return [(com, *usb.get(com, (None, None))) for com in sorted(presentes)]
+                        usb[com] = ids
+
+    def numero(com):
+        m = re.search(r"\d+", com)
+        return int(m.group()) if m else 0
+    return [(com, *usb.get(com, (None, None))) for com in sorted(presentes, key=numero)]

@@ -3,6 +3,8 @@ los clics, menú emergente y notificaciones. Solo ctypes."""
 import ctypes
 from ctypes import wintypes
 
+from .. import registro
+
 _u32 = ctypes.WinDLL("user32", use_last_error=True)
 _s32 = ctypes.WinDLL("shell32", use_last_error=True)
 _k32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -15,7 +17,7 @@ WM_LBUTTONUP, WM_RBUTTONUP = 0x0202, 0x0205
 WM_BANDEJA = WM_APP + 1
 NIM_ADD, NIM_MODIFY, NIM_DELETE = 0, 1, 2
 NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0x1, 0x2, 0x4, 0x10
-NIIF_INFO, NIIF_WARNING = 0x1, 0x2
+NIIF_INFO, NIIF_WARNING, NIIF_NOSOUND = 0x1, 0x2, 0x10
 MF_STRING, MF_GRAYED, MF_CHECKED, MF_SEPARATOR = 0x0, 0x1, 0x8, 0x800
 TPM_RIGHTBUTTON, TPM_RETURNCMD = 0x2, 0x100
 IDI_APPLICATION = 32512
@@ -112,16 +114,19 @@ class Bandeja:
         return nid
 
     def _notificar_icono(self, accion):
-        _s32.Shell_NotifyIconW(accion, ctypes.byref(self._datos(NIF_MESSAGE | NIF_ICON | NIF_TIP)))
+        return _s32.Shell_NotifyIconW(accion, ctypes.byref(self._datos(NIF_MESSAGE | NIF_ICON | NIF_TIP)))
 
     def poner(self, hicon, tip):
         self.hicon, self.tip = hicon, tip[:127]
-        self._notificar_icono(NIM_MODIFY)
+        if not self._notificar_icono(NIM_MODIFY):
+            # El icono no existe: al iniciar sesión la barra de tareas aún no estaba lista.
+            self._notificar_icono(NIM_ADD)
 
     def notificar(self, titulo, texto, aviso=False):
         nid = self._datos(NIF_INFO)
         nid.szInfoTitle, nid.szInfo = titulo[:63], texto[:255]
-        nid.dwInfoFlags = NIIF_WARNING if aviso else NIIF_INFO
+        # El aviso de batería baja suena; el resumen al hacer clic, no.
+        nid.dwInfoFlags = NIIF_WARNING if aviso else NIIF_INFO | NIIF_NOSOUND
         _s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
 
     def _mostrar_menu(self):
@@ -159,8 +164,8 @@ class Bandeja:
                 self._notificar_icono(NIM_DELETE)
                 _u32.PostQuitMessage(0)
                 return 0
-        except Exception:
-            pass   # un fallo en un clic no debe cerrar la aplicación
+        except Exception as e:   # un fallo en un clic no debe cerrar la aplicación
+            registro.anotar(e)
         return _u32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
     def cerrar(self):

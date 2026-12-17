@@ -63,22 +63,31 @@ def _colorref(hexa):
 
 def _dibujar(diseno, tam):
     """Devuelve (dc, mapa de bits, puntero a los píxeles BGRA) con el icono dibujado."""
+    if tam <= 0:
+        raise OSError("tamaño de icono no válido")
     dc = _gdi.CreateCompatibleDC(None)
+    if not dc:
+        raise ctypes.WinError(ctypes.get_last_error())
     cab = BITMAPINFOHEADER(ctypes.sizeof(BITMAPINFOHEADER), tam, -tam, 1, 32, BI_RGB, 0, 0, 0, 0, 0)
     bits = ctypes.c_void_p()
     bmp = _gdi.CreateDIBSection(dc, ctypes.byref(cab), DIB_RGB_COLORS, ctypes.byref(bits), None, 0)
+    if not bmp or not bits.value:
+        if bmp:
+            _gdi.DeleteObject(bmp)
+        _gdi.DeleteDC(dc)
+        raise OSError("no se pudo crear el mapa de bits del icono (¿recursos GDI agotados?)")
     anterior = _gdi.SelectObject(dc, bmp)
     ctypes.memset(bits, 0, tam * tam * 4)
 
     pincel = _gdi.CreateSolidBrush(_colorref(diseno["fondo"]))
-    _gdi.SelectObject(dc, pincel)
-    _gdi.SelectObject(dc, _gdi.GetStockObject(NULL_PEN))
+    fuente = _gdi.CreateFontW(-round(tam * diseno["letra"]), 0, 0, 0, FW_BOLD, 0, 0, 0,
+                              DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, "Segoe UI")
+    pincel_previo = _gdi.SelectObject(dc, pincel)
+    lapiz_previo = _gdi.SelectObject(dc, _gdi.GetStockObject(NULL_PEN))
     radio = max(4, tam // 4)
     _gdi.RoundRect(dc, 0, 0, tam + 1, tam + 1, radio, radio)
 
-    fuente = _gdi.CreateFontW(-round(tam * diseno["letra"]), 0, 0, 0, FW_BOLD, 0, 0, 0,
-                              DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, "Segoe UI")
-    _gdi.SelectObject(dc, fuente)
+    fuente_previa = _gdi.SelectObject(dc, fuente)
     _gdi.SetBkMode(dc, TRANSPARENT)
     _gdi.SetTextColor(dc, 0x00FFFFFF)
     rect = wintypes.RECT(0, 0, tam, tam)
@@ -91,6 +100,10 @@ def _dibujar(diseno, tam):
         if px[i] or px[i + 1] or px[i + 2]:
             px[i + 3] = 255
 
+    # Devolver al DC lo que tenía antes: un objeto seleccionado no se puede borrar.
+    _gdi.SelectObject(dc, fuente_previa)
+    _gdi.SelectObject(dc, lapiz_previo)
+    _gdi.SelectObject(dc, pincel_previo)
     _gdi.SelectObject(dc, anterior)
     _gdi.DeleteObject(pincel)
     _gdi.DeleteObject(fuente)
@@ -108,12 +121,15 @@ def dibujar_pixeles(diseno, tam):
 
 def crear_hicon(diseno, tam):
     dc, bmp, _ = _dibujar(diseno, tam)
-    mascara = _gdi.CreateBitmap(tam, tam, 1, 1, None)
+    ceros = ctypes.create_string_buffer(((tam + 15) // 16) * 2 * tam)   # máscara definida: todo 0
+    mascara = _gdi.CreateBitmap(tam, tam, 1, 1, ctypes.cast(ceros, ctypes.c_void_p))
     info = ICONINFO(True, 0, 0, mascara, bmp)
     h = _u32.CreateIconIndirect(ctypes.byref(info))
     _gdi.DeleteObject(mascara)
     _gdi.DeleteObject(bmp)
     _gdi.DeleteDC(dc)
+    if not h:
+        raise ctypes.WinError(ctypes.get_last_error())
     return h
 
 

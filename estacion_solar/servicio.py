@@ -24,7 +24,7 @@ def tomar_cerrojo(ruta):
             msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
         else:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
+    except (BlockingIOError if sys.platform != "win32" else OSError):
         os.close(fd)
         return None
     return fd

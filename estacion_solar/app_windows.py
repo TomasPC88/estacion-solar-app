@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 
-from . import estado, lector, presentacion, servicio
+from . import estado, lector, presentacion, registro, servicio
 from .win32 import autoarranque, bandeja, icono
 
 SM_CXSMICON = 49
@@ -36,26 +36,38 @@ class App:
 
     def _sondear(self):
         while True:
-            self.vista = self.servicio.ciclo()
+            try:
+                self.vista = self.servicio.ciclo()
+            except Exception as e:   # Servicio ya captura casi todo; esto es la última red
+                registro.anotar(e)
             time.sleep(self.intervalo)
 
+    def _vista(self):
+        """La última vista, o None si el sondeo lleva demasiado sin actualizarla."""
+        return presentacion.vista_vigente(self.vista, time.time(), self.intervalo)
+
     def refrescar(self):
-        v = self.vista
+        v = self._vista()
+        tip = presentacion.tooltip(v) if v or self.vista is None else "Estación solar: sin datos recientes"
         diseno = presentacion.diseno_icono(v)
-        if diseno != self.ultimo_diseno:
-            anterior = self.hicon
-            self.hicon = icono.crear_hicon(diseno, ctypes.windll.user32.GetSystemMetrics(SM_CXSMICON))
-            self.ultimo_diseno = diseno
-            self.bandeja.poner(self.hicon, presentacion.tooltip(v))
-            icono.destruir(anterior)
-        else:
-            self.bandeja.poner(self.hicon, presentacion.tooltip(v))
+        if diseno != self.ultimo_diseno or self.hicon is None:
+            try:
+                nuevo = icono.crear_hicon(diseno, ctypes.windll.user32.GetSystemMetrics(SM_CXSMICON))
+            except OSError as e:
+                registro.anotar(e)   # se queda el icono anterior
+                nuevo = None
+            if nuevo:
+                anterior, self.hicon, self.ultimo_diseno = self.hicon, nuevo, diseno
+                self.bandeja.poner(self.hicon, tip)
+                icono.destruir(anterior)
+                return
+        self.bandeja.poner(self.hicon, tip)
 
     def clic_izquierdo(self):
-        self.bandeja.notificar(*presentacion.aviso_clic(self.vista))
+        self.bandeja.notificar(*presentacion.aviso_clic(self._vista()))
 
     def menu(self):
-        return presentacion.menu_windows(self.vista, autoarranque.activado())
+        return presentacion.menu_windows(self._vista(), autoarranque.activado())
 
     def elegir(self, ident):
         if ident == presentacion.ID_AUTOARRANQUE:

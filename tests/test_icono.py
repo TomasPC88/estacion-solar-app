@@ -44,6 +44,24 @@ class DibujoGDI(unittest.TestCase):
         blancos = sum(1 for y in range(tam) for x in range(tam) if pixel(x, y)[:3] == (255, 255, 255))
         self.assertGreater(blancos, 10)                                    # hay número dibujado
 
+    def test_sin_fugas_gdi(self):
+        import ctypes
+        from estacion_solar.win32 import icono
+        u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+        k32.GetCurrentProcess.restype = ctypes.c_void_p
+        u32.GetGuiResources.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        proceso = k32.GetCurrentProcess()
+        antes = u32.GetGuiResources(proceso, 0)   # GR_GDIOBJECTS
+        for i in range(2000):
+            h = icono.crear_hicon({"fondo": "#2ecc71", "texto": str(i % 100), "letra": 0.68}, 32)
+            icono.destruir(h)
+        self.assertLess(u32.GetGuiResources(proceso, 0) - antes, 10)
+
+    def test_fallo_de_dibujo_es_un_error_controlado(self):
+        from estacion_solar.win32 import icono
+        with self.assertRaises(OSError):
+            icono.crear_hicon({"fondo": "#2ecc71", "texto": "1", "letra": 0.68}, 0)
+
     def test_hicon(self):
         from estacion_solar.win32 import icono
         h = icono.crear_hicon({"fondo": "#e74c3c", "texto": "7", "letra": 0.68}, 24)

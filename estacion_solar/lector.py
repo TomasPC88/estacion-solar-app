@@ -52,7 +52,7 @@ def _leer_campos(ruta):
     avisos = []
     cp = configparser.ConfigParser()
     try:
-        leidos = cp.read(ruta)
+        leidos = cp.read(ruta, encoding="utf-8-sig")
     except configparser.Error as e:
         return c, [f"No se pudo leer {ruta}: {e}"]
     if not leidos or not cp.has_section("estacion"):
@@ -213,6 +213,14 @@ def _leer(fd, esclavo, reg, n):
     raise ErrorLectura("La estación no responde (revisa el cable y la configuración)")
 
 
+def vid_pid_de(nombre):
+    """(vid, pid) de un nombre de dispositivo de Windows: «VID_1A86&PID_7523» (USB) o
+    «VID_0403+PID_6001+serie» (FTDIBUS). None si no lo es."""
+    import re
+    m = re.match(r"VID_([0-9A-F]{4})[&+]PID_([0-9A-F]{4})", nombre, re.I)
+    return (int(m.group(1), 16), int(m.group(2), 16)) if m else None
+
+
 def elegir_puerto(puertos):
     """puertos: [(dispositivo, vid, pid)]. El primero que sea un adaptador conocido, o None."""
     for dispositivo, vid, pid in puertos:
@@ -248,7 +256,9 @@ def medir_serie(config, abrir=None, listar=None, espera=0.25):
         from .win32 import serie
         abrir, listar = abrir or serie.PuertoCOM, listar or serie.listar_com
     puerto = config["puerto"]
-    if puerto == "auto":
+    if puerto.startswith("\\\\.\\"):
+        puerto = puerto[4:]
+    if puerto == "auto" or puerto.startswith("/dev/"):   # una ruta de Linux no sirve en Windows
         puerto = elegir_puerto(listar())
         if puerto is None:
             raise ErrorLectura("Estación no conectada (no se encuentra ningún adaptador USB-serie)")
@@ -261,6 +271,8 @@ def medir_serie(config, abrir=None, listar=None, espera=0.25):
             raise ErrorLectura(f"Estación no conectada ({puerto} no existe)")
         except PuertoOcupado:
             time.sleep(espera)   # el COM lo tiene otro programa: esperar su turno
+        except OSError as e:
+            raise ErrorLectura(f"No se puede abrir {puerto}: {e.strerror or e}")
     if ser is None:
         raise ErrorLectura(f"{puerto} está ocupado por otro programa")
     try:
