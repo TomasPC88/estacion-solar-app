@@ -119,3 +119,43 @@ def diseno_icono(v):
         return {"fondo": COLORES["sin"], "texto": "?", "letra": 0.68}
     pct = max(0, min(100, v["pct"]))
     return {"fondo": COLORES[v["nivel"]], "texto": str(pct), "letra": 0.68 if pct < 100 else 0.5}
+
+
+ID_AUTOARRANQUE = 1
+ID_SALIR = 2
+
+
+def menu_windows(v, autoarranque):
+    """[(id, texto, estilo)] con estilo «gris», «marcado», «separador» o «»."""
+    m = []
+    filas_ = v["filas"] if v else []
+    if filas_:
+        m += [(None, f"{titulo}: {texto}", "gris") for _, titulo, texto in filas_]
+    else:
+        m.append((None, "Sin datos de la estación", "gris"))
+    if v and v.get("nota"):
+        m.append((None, f"≈ {v['nota']}", "gris"))
+    if v and v.get("error"):
+        m += [(None, linea, "gris") for linea in v["error"].split("\n")]
+    if v and v.get("hora"):
+        m.append((None, f"Última lectura: {v['hora']}", "gris"))
+    m += [(None, "", "separador"),
+          (ID_AUTOARRANQUE, "Iniciar con Windows", "marcado" if autoarranque else ""),
+          (ID_SALIR, "Salir", "")]
+    return m
+
+
+def tooltip(v):
+    """Texto al pasar el ratón (Windows admite como mucho 127 caracteres)."""
+    if not v or not v.get("resumen"):
+        texto = f"Estación solar: {v['etiqueta'] if v else 'sin datos'}"
+    else:
+        texto = f"Estación solar: {v['etiqueta']} · {v['resumen'][0]}"
+    return texto[:127]
+
+
+def aviso_clic(v):
+    """(título, cuerpo) de la notificación al hacer clic izquierdo en el icono."""
+    if not v or not v.get("resumen"):
+        return "Estación solar", (v or {}).get("error") or "Sin datos de la estación"
+    return f"Estación solar {v['etiqueta']}", "\n".join(v["resumen"])
