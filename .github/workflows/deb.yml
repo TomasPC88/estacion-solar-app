@@ -67,9 +67,6 @@ jobs:
           if ($firma.Status -ne "Valid" -or $firma.SignerCertificate.Subject -notmatch "Microsoft Windows Hardware Compatibility Publisher") {
             throw "Firma del catálogo no válida: $($firma.Status) $($firma.SignerCertificate.Subject)"
           }
-          # Que Windows acepte el paquete (la máquina de GitHub es desechable).
-          pnputil /add-driver build\driver-ch340\CH341SER.INF
-          if ($LASTEXITCODE -ne 0) { throw "pnputil rechazó el driver ($LASTEXITCODE)" }
       - name: Construir el instalador
         shell: pwsh
         run: |
@@ -79,6 +76,21 @@ jobs:
           & $iscc /DVersion=$version packaging\windows\estacion-solar.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "EXE=dist\estacion-solar-$version-windows.exe" >> $env:GITHUB_ENV
+      - name: Probar el instalador (con el driver marcado)
+        shell: pwsh
+        run: |
+          # La máquina de GitHub es desechable y su UAC no pregunta: el paso del driver corre
+          # igual que en un PC al aceptar el permiso.
+          $p = Start-Process $env:EXE -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS="driver"','/LOG="instalacion.log"' -Wait -PassThru
+          Get-Content instalacion.log | Select-String -Pattern "pnputil|ShellExec|Error|error" | ForEach-Object { $_.Line }
+          if ($p.ExitCode -ne 0) { throw "El instalador terminó con $($p.ExitCode)" }
+          if (Select-String -Path instalacion.log -Pattern "ShellExecuteEx|No se pudo ejecutar|Error al ejecutar" -Quiet) {
+            throw "El paso del driver falló dentro del instalador"
+          }
+          $drivers = pnputil /enum-drivers | Out-String
+          if ($drivers -notmatch "(?i)ch341ser\.inf") { throw "El driver CH340 no quedó instalado" }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\EstacionSolar\EstacionSolar.exe")) { throw "No se instaló la app" }
+          "Instalador probado: app y driver CH340 instalados"
       - uses: actions/upload-artifact@v4
         with:
           name: estacion-solar-windows
