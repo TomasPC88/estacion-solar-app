@@ -27,6 +27,21 @@ Por debajo, `estacion-solar-servicio` lee la estación en segundo plano (arranca
 sesión) y deja los datos en `$XDG_RUNTIME_DIR/estacion-solar/estado.json`, que el applet y el
 indicador solo muestran.
 
+## Windows
+
+1. Descarga `estacion-solar-X.Y.Z-windows.exe` de
+   [Releases](https://github.com/TomasPC88/estacion-solar-app/releases/latest) y ábrelo.
+   No pide permisos de administrador; Windows puede avisar de «editor desconocido» porque el
+   instalador no está firmado (*Más información* → *Ejecutar de todas formas*).
+2. Conecta la estación por USB. Si Windows no reconoce el adaptador CH340, instala su driver
+   (normalmente lo hace solo Windows Update).
+
+Aparece un icono en la bandeja con **el número del %** sobre fondo de color (verde, ámbar por
+debajo del 40 %, rojo por debajo del 20 %). Clic izquierdo: aviso con el resumen. Clic derecho:
+menú con todos los datos, *Iniciar con Windows* y *Salir*. El puerto COM se detecta solo; la
+configuración va en `%APPDATA%\estacion-solar\config.ini` (hay un ejemplo en la carpeta del
+programa). Solo usa la biblioteca estándar de Python: no instala nada más.
+
 ## Equipos compatibles
 
 Inversores híbridos con mapa de registros tipo **MUST PV1800 / PH1800** por USB
