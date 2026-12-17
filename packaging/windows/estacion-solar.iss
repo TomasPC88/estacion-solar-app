@@ -30,11 +30,14 @@ LicenseFile=..\..\LICENSE
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Tasks]
+Name: "driver"; Description: "Instalar el driver del adaptador USB-serie (CH340, de WCH; pide permiso de administrador)"; GroupDescription: "Opciones:"
 Name: "autoarranque"; Description: "Iniciar con Windows"; GroupDescription: "Opciones:"
 
 [Files]
 Source: "..\..\build\windows\EstacionSolar\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "config.ini.ejemplo"; DestDir: "{app}"; Flags: ignoreversion
+; Driver oficial CH341SER de WCH, firmado por Microsoft (lo descarga y verifica GitHub Actions)
+Source: "..\..\build\driver-ch340\*"; DestDir: "{app}\driver-ch340"; Flags: ignoreversion; Tasks: driver
 
 [Icons]
 Name: "{userprograms}\Estación solar"; Filename: "{app}\EstacionSolar.exe"
@@ -48,6 +51,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
   ValueName: "EstacionSolar"; Flags: uninsdeletevalue
 
 [Run]
+; Solo este paso pide administrador (ventana de Windows); pnputil no hace nada si ya está.
+Filename: "{sys}\pnputil.exe"; Parameters: "/add-driver ""{app}\driver-ch340\CH341SER.INF"" /install"; \
+  Verb: runas; Flags: shellexec runhidden waituntilterminated; Tasks: driver; \
+  StatusMsg: "Instalando el driver del adaptador USB-serie…"
 Filename: "{app}\EstacionSolar.exe"; Description: "Abrir Estación solar"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]

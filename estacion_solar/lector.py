@@ -27,7 +27,8 @@ POR_DEFECTO = {"puerto": "auto" if WINDOWS else "/dev/ttyUSB0", "esclavo": 4, "b
 BAUDIOS = (2400, 4800, 9600, 19200, 38400, 57600, 115200)
 
 # Adaptadores USB-serie habituales (VID, PID); los mismos que la regla udev del paquete .deb
-ADAPTADORES = ((0x1A86, 0x7523), (0x10C4, 0xEA60), (0x067B, 0x2303), (0x0403, 0x6001))
+ADAPTADORES = ((0x1A86, 0x7523), (0x1A86, 0x7522), (0x1A86, 0x5523),
+               (0x10C4, 0xEA60), (0x067B, 0x2303), (0x0403, 0x6001))
 INTENTOS_APERTURA = 12   # × 0,25 s: si otro programa tiene el COM, esperar unos 3 s
 
 # Voltaje por celda en reposo -> %

@@ -33,8 +33,14 @@ indicador solo muestran.
    [Releases](https://github.com/TomasPC88/estacion-solar-app/releases/latest) y ábrelo.
    No pide permisos de administrador; Windows puede avisar de «editor desconocido» porque el
    instalador no está firmado (*Más información* → *Ejecutar de todas formas*).
-2. Conecta la estación por USB. Si Windows no reconoce el adaptador CH340, instala su driver
-   (normalmente lo hace solo Windows Update).
+2. Deja marcada la casilla **Instalar el driver del adaptador USB-serie (CH340)**: Windows pedirá
+   permiso de administrador solo para ese paso. Muchos Windows no traen este driver.
+3. Conecta la estación por USB: debe aparecer como «USB-SERIAL CH340 (COMx)».
+
+El driver es el oficial de WCH (`CH341SER`, versión 4.0, certificado por Microsoft), propiedad de
+su fabricante; WCH lo ofrece para distribuirlo junto con los productos que usan sus chips. Al
+construir el instalador se descarga de la web de WCH y se comprueba su huella y la firma de
+Microsoft. Si usas otro adaptador (CP210x, FTDI, Prolific), desmarca la casilla e instala el suyo.
 
 Aparece un icono en la bandeja con **el número del %** sobre fondo de color (verde, ámbar por
 debajo del 40 %, rojo por debajo del 20 %). Clic izquierdo: aviso con el resumen. Clic derecho:

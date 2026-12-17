@@ -51,6 +51,25 @@ jobs:
             --icon packaging/windows/estacion-solar.ico --paths . `
             --distpath build/windows --workpath build/tmp `
             bin/estacion-solar-windows.pyw
+      - name: Driver CH340 oficial de WCH (verificado)
+        shell: pwsh
+        run: |
+          # CH341SER.ZIP 4.0 (2026-06-26), revisado el 2026-12-17: si WCH lo cambia, la huella
+          # no coincide y el instalador no se construye hasta revisar la versión nueva.
+          $esperado = "59967d9ce371d0bf3df02dec0b66c8dfbf9ca576da0572ff4404148a7c381807"
+          Invoke-WebRequest -Uri "https://www.wch-ic.com/download/file?id=5" -OutFile CH341SER.ZIP -UserAgent "Mozilla/5.0"
+          $huella = (Get-FileHash CH341SER.ZIP -Algorithm SHA256).Hash.ToLower()
+          if ($huella -ne $esperado) { throw "CH341SER.ZIP cambió: $huella" }
+          Expand-Archive CH341SER.ZIP -DestinationPath build\zip-ch340
+          New-Item -ItemType Directory -Force build\driver-ch340 | Out-Null
+          Copy-Item "build\zip-ch340\CH341SER\WIN 1X\*" build\driver-ch340\
+          $firma = Get-AuthenticodeSignature build\driver-ch340\CH341SER.CAT
+          if ($firma.Status -ne "Valid" -or $firma.SignerCertificate.Subject -notmatch "Microsoft Windows Hardware Compatibility Publisher") {
+            throw "Firma del catálogo no válida: $($firma.Status) $($firma.SignerCertificate.Subject)"
+          }
+          # Que Windows acepte el paquete (la máquina de GitHub es desechable).
+          pnputil /add-driver build\driver-ch340\CH341SER.INF
+          if ($LASTEXITCODE -ne 0) { throw "pnputil rechazó el driver ($LASTEXITCODE)" }
       - name: Construir el instalador
         shell: pwsh
         run: |
