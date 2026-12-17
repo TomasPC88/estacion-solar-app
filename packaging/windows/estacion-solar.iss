@@ -52,7 +52,9 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 ; Solo este paso pide administrador (ventana de Windows); pnputil no hace nada si ya está.
-Filename: "{sys}\pnputil.exe"; Parameters: "/add-driver ""{app}\driver-ch340\CH341SER.INF"" /install"; \
+; {sysnative}: el instalador es de 32 bits y Windows le redirige System32 a SysWOW64, donde
+; pnputil no existe (error «ShellExecuteEx falló; código 2»).
+Filename: "{sysnative}\pnputil.exe"; Parameters: "/add-driver ""{app}\driver-ch340\CH341SER.INF"" /install"; \
   Verb: runas; Flags: shellexec runhidden waituntilterminated; Tasks: driver; \
   StatusMsg: "Instalando el driver del adaptador USB-serie…"
 Filename: "{app}\EstacionSolar.exe"; Description: "Abrir Estación solar"; Flags: nowait postinstall skipifsilent
